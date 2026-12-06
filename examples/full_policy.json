@@ -1,0 +1,68 @@
+// PSEC policy exercising every field of ProcessSecurityEnvironment.fbs (schema 1.1).
+//
+// This is FlatBuffers JSON: flatc compiles it against psec/ProcessSecurityEnvironment.fbs
+// (bazel build //examples:full_policy). Comments, unquoted keys and trailing commas are
+// accepted; unknown field names are rejected. Strings use JSON escaping, so double the
+// backslashes in Windows paths. Scalars equal to their schema default are not stored.
+//
+// Create the demo directories before running (any user can write under C:\Users\Public):
+//   mkdir C:\Users\Public\pmsb-demo\ro C:\Users\Public\pmsb-demo\rw
+//   echo hello> C:\Users\Public\pmsb-demo\ro\hello.txt
+//   echo secret> C:\Users\Public\pmsb-demo\ro\secret.txt
+// Then:
+//   bazel-bin\pmsb.exe run --spec bazel-bin\examples\full_policy.psec --version 1.1 --require fs-deny ^
+//     -- C:\Windows\System32\cmd.exe /d /c "type C:\Users\Public\pmsb-demo\ro\hello.txt"
+{
+  // Required. Policy *format* version; Windows rejects fields newer than this
+  // (fs_enumerate needs 1.1). Pass the same value to `pmsb run --version`.
+  "version": { "major": 1, "minor": 1 },
+
+  // Comma-separated capability names. internetClient lets traffic reach the egress
+  // rules below (without it even DNS fails). learningModeLogging records denied
+  // accesses (still denied); permissiveLearningMode would log AND allow everything.
+  "capabilities": "internetClient,learningModeLogging",
+
+  // Block win32k (GUI) system calls. Console tools such as cmd.exe and curl.exe still work.
+  "disallow_win32k_system_calls": true,
+
+  // JOB_OBJECT_UILIMIT_* mask (winnt.h); 0xFF = all UI limits. JSON has no hex, so 255.
+  "ui_restrictions": 255,
+
+  // Absolute paths. A path covers the file or directory tree. Anything not granted
+  // here (for example the user profile) is denied; system directories stay readable.
+  "fs_read_write": ["C:\\Users\\Public\\pmsb-demo\\rw"],
+  "fs_read_only": ["C:\\Users\\Public\\pmsb-demo\\ro"],
+  // Wins over the grants above. Requires host support: --require fs-deny.
+  "fs_deny": ["C:\\Users\\Public\\pmsb-demo\\ro\\secret.txt"],
+  // [1.1] Query attributes/existence without reading contents.
+  "fs_enumerate": ["C:\\Users\\Public"],
+
+  "network_policy": {
+    // proxy: { "url": "http://127.0.0.1:8888" } is the alternative to egress rules;
+    // the two forms are mutually exclusive (proxy requires --require network-proxy).
+    "egress": {
+      "default_action": "deny",
+      "allow": [
+        {
+          // 0.0.0.0/0 except private ranges, TCP 443 only.
+          "destinations": [
+            {
+              "subnet": { "address": "0.0.0.0", "prefix_length": 0 },
+              "except": [
+                { "address": "10.0.0.0", "prefix_length": 8 },
+                { "address": "172.16.0.0", "prefix_length": 12 },
+                { "address": "192.168.0.0", "prefix_length": 16 }
+              ]
+            }
+          ],
+          // protocol: any | tcp | udp | icmpv4 | icmpv6; end_port makes a range.
+          "ports": [{ "protocol": "tcp", "port": 443 }]
+        }
+      ],
+      "deny": []
+    },
+    // allowed_appcontainer_peer: "<AppContainer name>" names an allowed network peer
+    // (MXC sets it to its loopback or proxy identity). Not exercised here.
+    "ingress": { "default_action": "deny", "host_loopback": "deny" }
+  }
+}

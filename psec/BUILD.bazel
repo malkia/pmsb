@@ -1,0 +1,21 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+load(":psec.bzl", "psec_cc_header")
+
+package(default_visibility = ["//visibility:public"])
+
+exports_files(["ProcessSecurityEnvironment.fbs"])
+
+# Ad-hoc use outside the rules, e.g.
+#   bazel run //psec:flatc -- --binary -o %CD% %CD%\psec\ProcessSecurityEnvironment.fbs %CD%\my.json
+alias(
+    name = "flatc",
+    actual = "@flatbuffers//:flatc",
+)
+
+psec_cc_header(name = "psec_generated_h")
+
+cc_library(
+    name = "psec_cc",
+    hdrs = [":psec_generated_h"],
+    deps = ["@flatbuffers//:runtime_cc"],
+)

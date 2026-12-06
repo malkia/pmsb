@@ -1,0 +1,9 @@
+load("@rules_cc//cc:cc_binary.bzl", "cc_binary")
+
+cc_binary(
+    name = "pmsb",
+    srcs = ["pmsb.cpp"],
+    copts = ["/std:c++17"],
+    linkopts = ["Kernel32.lib"],
+    deps = ["//psec:psec_cc"],
+)

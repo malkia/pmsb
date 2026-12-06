@@ -1,0 +1,7 @@
+module(
+    name = "pmsb",
+    version = "0.1.0",
+)
+
+bazel_dep(name = "rules_cc", version = "0.2.27")
+bazel_dep(name = "flatbuffers", version = "25.12.19.bcr.1")

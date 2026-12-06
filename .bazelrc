@@ -1,0 +1,2 @@
+build --repo_env=BAZEL_WINSDK_FULL_VERSION=10.0.26100.0
+build --experimental_convenience_symlinks=clean

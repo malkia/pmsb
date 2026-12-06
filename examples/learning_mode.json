@@ -1,0 +1,9 @@
+// Minimal PSEC 1.0 policy: deny-by-default, log (but still deny) failed access checks,
+// and block all outbound network traffic. Comments are allowed; flatc strips them.
+{
+  "version": { "major": 1, "minor": 0 },
+  "capabilities": "learningModeLogging",
+  "network_policy": {
+    "egress": { "default_action": "deny" }
+  }
+}

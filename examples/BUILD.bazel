@@ -1,0 +1,27 @@
+load("//psec:psec.bzl", "psec_binary", "psec_json")
+
+package(default_visibility = ["//visibility:public"])
+
+# bazel build //examples:learning_mode -> bazel-bin/examples/learning_mode.psec
+psec_binary(
+    name = "learning_mode",
+    src = "learning_mode.json",
+)
+
+# bazel build //examples:learning_mode_decoded -> bazel-bin/examples/learning_mode_decoded.json
+psec_json(
+    name = "learning_mode_decoded",
+    src = ":learning_mode",
+)
+
+# Every schema field, with comments. Run with --version 1.1 --require fs-deny.
+psec_binary(
+    name = "full_policy",
+    src = "full_policy.json",
+)
+
+psec_json(
+    name = "full_policy_decoded",
+    src = ":full_policy",
+    include_defaults = True,
+)
